@@ -11,7 +11,7 @@ data class TournamentDto(
     @SerializedName("participants_count")
     val participantsCount: Int = 0,
     val date: String = "15 Juin 2025",
-    val price: String = "50€",
+    val price: String = "50.000 Ar",
     val description: String = "Rejoignez le tournoi le plus attendu de l'année !"
 )
 

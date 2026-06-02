@@ -27,7 +27,21 @@ interface TournamentApiService {
 
     @POST("api/team/players")
     suspend fun addPlayer(@Body player: PlayerDto): PlayerDto
+
+    @POST("api/payments/create-intent")
+    suspend fun createPaymentIntent(@Body request: PaymentIntentRequest): PaymentIntentResponse
 }
+
+data class PaymentIntentRequest(
+    val tournament_id: Long
+)
+
+data class PaymentIntentResponse(
+    val client_secret: String,
+    val publishable_key: String,
+    val customer_id: String? = null,
+    val ephemeral_key: String? = null
+)
 
 data class MatchResultRequest(
     val home_score: Int,

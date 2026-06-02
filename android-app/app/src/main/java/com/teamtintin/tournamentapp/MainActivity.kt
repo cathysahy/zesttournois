@@ -31,6 +31,10 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
+import com.stripe.android.PaymentConfiguration
+import com.stripe.android.paymentsheet.PaymentSheet
+import com.stripe.android.paymentsheet.PaymentSheetResult
+import com.stripe.android.paymentsheet.rememberPaymentSheet
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -143,6 +147,7 @@ fun MainApp() {
 @Composable
 fun ZestSportHeader(onProfileClick: () -> Unit = {}) {
     var searchQuery by remember { mutableStateOf("") }
+    val user = AuthManager.user
     
     Column(
         modifier = Modifier.fillMaxWidth().background(Color(0xFF00897B)).padding(16.dp)
@@ -161,7 +166,7 @@ fun ZestSportHeader(onProfileClick: () -> Unit = {}) {
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text("ZestSport", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Text("Gérez vos tournois", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Text(if (user != null) "Salut, ${user.name}" else "Gérez vos tournois", color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp)
                 }
             }
             Row {
@@ -169,8 +174,14 @@ fun ZestSportHeader(onProfileClick: () -> Unit = {}) {
                     IconButton(onClick = {}) { Icon(Icons.Outlined.Notifications, contentDescription = null, tint = Color.White) }
                 }
                 Spacer(modifier = Modifier.width(8.dp))
-                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.15f)) {
-                    IconButton(onClick = onProfileClick) { Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = Color.White) }
+                Surface(shape = CircleShape, color = Color.White.copy(alpha = 0.15f), modifier = Modifier.size(40.dp)) {
+                    Box(contentAlignment = Alignment.Center, modifier = Modifier.clickable { onProfileClick() }) {
+                        if (user != null) {
+                            Text(if (user.role == "joueur") "🐯" else "👤", fontSize = 20.sp)
+                        } else {
+                            Icon(Icons.Outlined.PersonOutline, contentDescription = null, tint = Color.White)
+                        }
+                    }
                 }
             }
         }
@@ -281,7 +292,7 @@ fun TournamentCard(tournament: TournamentDto, onClick: () -> Unit) {
                     Icon(Icons.Default.CalendarToday, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF90A4AE))
                     Text(" ${tournament.date}", color = Color(0xFF90A4AE), fontSize = 13.sp)
                     Spacer(modifier = Modifier.width(16.dp))
-                    Text("$ ${tournament.price}", color = Color(0xFF00897B), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("${tournament.price} Ar", color = Color(0xFF00897B), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
             }
         }
@@ -322,7 +333,7 @@ fun TournamentDetailScreen(id: Long, onBack: () -> Unit) {
                     DetailRow(Icons.Default.CheckCircle, "Statut", "Ouvert")
                     DetailRow(Icons.Default.Groups, "Inscrits", "8 / 12 équipes")
                     DetailRow(Icons.Default.CalendarToday, "Date", "15 Juin 2025")
-                    DetailRow(Icons.Default.Payments, "Frais", "50€ par équipe")
+                    DetailRow(Icons.Default.Payments, "Frais", "50.000 Ar par équipe")
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("Description", fontWeight = FontWeight.Bold)
                     Text("Participez à la plus grande compétition de football amateur de la région. Trophées et récompenses pour le podium !", color = Color.Gray, fontSize = 14.sp)
@@ -609,13 +620,77 @@ fun LoginScreen(onLoginSuccess: () -> Unit, onNavigateToRegister: () -> Unit) {
 
 @Composable
 fun RegisterScreen(onRegisterSuccess: () -> Unit, onBackToLogin: () -> Unit) {
-    var name by remember { mutableStateOf("") }; var email by remember { mutableStateOf("") }; var role by remember { mutableStateOf("joueur") }
-    Column(modifier = Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("Créer un compte", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold); Spacer(modifier = Modifier.height(32.dp))
-        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom de l'équipe") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-        Spacer(modifier = Modifier.height(16.dp)); OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
-        Spacer(modifier = Modifier.height(32.dp)); Button(onClick = { AuthManager.token = "fake"; AuthManager.user = UserDto(1, name, email, role); onRegisterSuccess() }, modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(12.dp)) { Text("S'inscrire") }
-        TextButton(onClick = onBackToLogin) { Text("Déjà un compte ? Se connecter", color = Color(0xFF00897B)) }
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("joueur") }
+    val roles = listOf("joueur", "organisateur", "arbitre")
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp).verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(Icons.Default.AppRegistration, null, tint = Color(0xFF00897B), modifier = Modifier.size(60.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+        Text("Créer un compte", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nom de l'équipe / Nom") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
+        
+        OutlinedTextField(
+            value = password, 
+            onValueChange = { password = it }, 
+            label = { Text("Mot de passe") }, 
+            visualTransformation = PasswordVisualTransformation(), 
+            modifier = Modifier.fillMaxWidth(), 
+            shape = RoundedCornerShape(12.dp)
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Role Selector
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = role.replaceFirstChar { it.uppercase() },
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Rôle") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                trailingIcon = { IconButton(onClick = { expanded = true }) { Icon(Icons.Default.ArrowDropDown, null) } }
+            )
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.fillMaxWidth(0.8f)) {
+                roles.forEach { r ->
+                    DropdownMenuItem(
+                        text = { Text(r.replaceFirstChar { it.uppercase() }) },
+                        onClick = { role = r; expanded = false }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        Button(
+            onClick = { 
+                AuthManager.token = "fake"
+                AuthManager.user = UserDto(1, name, email, role)
+                onRegisterSuccess() 
+            }, 
+            modifier = Modifier.fillMaxWidth().height(50.dp), 
+            shape = RoundedCornerShape(12.dp)
+        ) { 
+            Text("S'inscrire") 
+        }
+        
+        TextButton(onClick = onBackToLogin) { 
+            Text("Déjà un compte ? Se connecter", color = Color(0xFF00897B)) 
+        }
     }
 }
 

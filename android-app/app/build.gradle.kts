@@ -66,4 +66,7 @@ dependencies {
     // Navigation Compose
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.compose.material:material-icons-extended")
+
+    // Stripe SDK
+    implementation("com.stripe:stripe-android:20.48.3")
 }
