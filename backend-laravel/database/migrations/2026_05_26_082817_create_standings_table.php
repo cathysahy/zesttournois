@@ -16,9 +16,13 @@ return new class extends Migration
         $table->foreignId('team_id')->constrained()->onDelete('cascade');
         $table->integer('played')->default(0);
         $table->integer('won')->default(0);
-        $table->integer('drawn')->default(0);
+        $table->integer('draw')->default(0);
         $table->integer('lost')->default(0);
         $table->integer('points')->default(0);
+        $table->integer('goals_for')->default(0);
+        $table->integer('goals_against')->default(0);
+        $table->integer('goal_difference')->default(0);
+        $table->integer('fair_play_penalties')->default(0);
         $table->timestamps();
     });
 }

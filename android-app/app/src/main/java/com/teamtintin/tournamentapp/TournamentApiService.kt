@@ -4,9 +4,7 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.http.Body
-import retrofit2.http.GET
-import retrofit2.http.POST
+import retrofit2.http.*
 
 interface TournamentApiService {
     @POST("api/login")
@@ -20,7 +18,22 @@ interface TournamentApiService {
 
     @GET("api/matches")
     suspend fun getMatches(): List<MatchDto>
+
+    @POST("api/matches/{id}/result")
+    suspend fun updateMatchResult(@Path("id") id: Long, @Body result: MatchResultRequest): MatchDto
+
+    @GET("api/team/players")
+    suspend fun getTeamPlayers(): List<PlayerDto>
+
+    @POST("api/team/players")
+    suspend fun addPlayer(@Body player: PlayerDto): PlayerDto
 }
+
+data class MatchResultRequest(
+    val home_score: Int,
+    val away_score: Int,
+    val status: String = "Terminé"
+)
 
 object AuthManager {
     var token: String? = null
@@ -32,13 +45,10 @@ object AuthManager {
 class AuthInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
         val requestBuilder = chain.request().newBuilder()
-        
         AuthManager.token?.let {
             requestBuilder.addHeader("Authorization", "Bearer $it")
         }
-        
         requestBuilder.addHeader("Accept", "application/json")
-        
         return chain.proceed(requestBuilder.build())
     }
 }

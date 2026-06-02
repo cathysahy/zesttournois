@@ -2,19 +2,26 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Standing extends Model
 {
+    use HasFactory;
+
     protected $fillable = [
         'tournament_id',
         'team_id',
         'played',
         'won',
-        'drawn',
+        'draw',
         'lost',
         'points',
+        'goals_for',
+        'goals_against',
+        'goal_difference',
+        'fair_play_penalties',
     ];
 
     public function tournament(): BelongsTo

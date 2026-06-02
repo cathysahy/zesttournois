@@ -7,11 +7,12 @@ data class TournamentDto(
     val name: String,
     val sport: String,
     val format: String,
-    val status: String,
+    val status: String, // "Ouvert", "Complet", "Terminé"
     @SerializedName("participants_count")
     val participantsCount: Int = 0,
     val date: String = "15 Juin 2025",
-    val price: String = "50€"
+    val price: String = "50€",
+    val description: String = "Rejoignez le tournoi le plus attendu de l'année !"
 )
 
 data class TeamStanding(
@@ -26,11 +27,28 @@ data class TeamStanding(
 
 data class MatchDto(
     val id: Long,
+    val date: String,
+    val status: String, // "À venir", "En direct", "Terminé"
+    @SerializedName("home_team")
+    val homeTeam: String,
+    @SerializedName("away_team")
+    val awayTeam: String,
     @SerializedName("home_score")
-    val homeScore: Int,
+    val homeScore: String,
     @SerializedName("away_score")
-    val awayScore: Int,
-    val status: String
+    val awayScore: String,
+    val venue: String,
+    val photos: List<String> = emptyList()
+)
+
+data class PlayerDto(
+    val id: Long,
+    val name: String,
+    val position: String,
+    val number: String,
+    val goals: Int = 0,
+    val yellowCards: Int = 0,
+    val matchesPlayed: Int = 0
 )
 
 data class LoginRequest(
@@ -44,7 +62,7 @@ data class RegisterRequest(
     val name: String,
     val email: String,
     val password: String,
-    val role: String,
+    val role: String, // "joueur", "organisateur", "arbitre"
     @SerializedName("device_name")
     val deviceName: String = "android_device"
 )

@@ -23,18 +23,12 @@ Route::get('/teams/{team}', [TeamController::class, 'show'])->name('teams.show')
 Route::get('/standings', [StandingController::class, 'index'])->name('standings.index');
 Route::get('/standings/tournament/{tournament}', [StandingController::class, 'byTournament'])->name('standings.tournament');
 
-// Routes API (JSON)
-Route::prefix('/api')->group(function () {
-    Route::get('/tournaments', [TournamentController::class, 'api']);
-    Route::get('/tournaments/{tournament}', [TournamentController::class, 'apiShow']);
+// Organizer dashboard
+Route::get('/organizer/dashboard', function () {
+    return view('dashboard.organizer');
+})->name('organizer.dashboard');
 
-    Route::get('/games', [GameController::class, 'api']);
-    Route::get('/games/{game}', [GameController::class, 'apiShow']);
-    Route::put('/games/{game}', [GameController::class, 'update']);
+// PDF export route (podium)
+use App\Http\Controllers\TournamentPdfController;
+Route::get('/tournaments/{tournament}/podium.pdf', [TournamentPdfController::class, 'podium'])->name('tournaments.podium');
 
-    Route::get('/teams', [TeamController::class, 'api']);
-    Route::get('/teams/{team}', [TeamController::class, 'apiShow']);
-
-    Route::get('/standings', [StandingController::class, 'api']);
-    Route::get('/standings/tournament/{tournament}', [StandingController::class, 'apiByTournament']);
-});
