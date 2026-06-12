@@ -69,4 +69,7 @@ dependencies {
 
     // Stripe SDK
     implementation("com.stripe:stripe-android:20.48.3")
+
+    // Coil pour le chargement d'images
+    implementation("io.coil-kt:coil-compose:2.5.0")
 }

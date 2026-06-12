@@ -62,7 +62,12 @@ data class RegisterRequest(
     val name: String,
     val email: String,
     val password: String,
-    val role: String, // "joueur", "organisateur", "arbitre"
+    val role: String, // "admin", "joueur", "equipe"
+    val city: String,
+    val location: String,
+    val country: String,
+    val phoneNumber: String,
+    val favoriteSport: String,
     @SerializedName("device_name")
     val deviceName: String = "android_device"
 )
@@ -76,5 +81,11 @@ data class UserDto(
     val id: Long,
     val name: String,
     val email: String,
-    val role: String // "joueur", "organisateur", "arbitre"
+    val role: String, // "admin", "joueur", "equipe"
+    val city: String? = null,
+    val location: String? = null,
+    val country: String? = null,
+    val profileImageUri: String? = null,
+    val phoneNumber: String? = null,
+    val favoriteSport: String? = null
 )
